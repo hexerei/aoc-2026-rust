@@ -119,9 +119,14 @@ fn det((ux, uy): (i32, i32), (vx, vy): (i32, i32)) -> i32 {
 }
 
 pub fn part_two(input: &str) -> Option<String> {
-    let (_, tangled) = lights(input).unwrap();
-    let target = "2026";
     let anchors = [("1", 47, 30), ("2", 29, 59), ("3", 56, 35)];
+    let (x, y) = locate(input, "2026", anchors);
+    Some(format!("{x},{y}"))
+}
+
+/// Position of `target`, derived from three anchors with known positions
+fn locate(input: &str, target: &str, anchors: [(&str, i32, i32); 3]) -> (i32, i32) {
+    let (_, tangled) = lights(input).unwrap();
 
     // nodes per side - 1 == hops along one edge
     let side_length = tangled.len().isqrt() as i32 - 1;
@@ -146,12 +151,13 @@ pub fn part_two(input: &str) -> Option<String> {
     let x = w.iter().zip(&anchors).map(|(w, a)| w * a.1).sum::<i32>() / w_sum;
     let y = w.iter().zip(&anchors).map(|(w, a)| w * a.2).sum::<i32>() / w_sum;
 
-    Some(format!("{x},{y}"))
+    (x, y)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rstest::rstest;
 
     #[test]
     fn test_part_one() {
@@ -159,9 +165,18 @@ mod tests {
         assert_eq!(result, Some(6));
     }
 
-    #[test]
-    fn test_part_two() {
-        let result = part_two(&advent_of_code::template::read_file("examples", DAY));
-        assert_eq!(result, Some("47,30".to_string()));
+    // Example grid, laid out with 5 units between lights, origin (10,20):
+    // 4--9--2      (10,20) (15,20) (20,20)
+    // 1--6--5      (10,25) (15,25) (20,25)
+    // 3--8--7      (10,30) (15,30) (20,30)
+    #[rstest]
+    #[case("1", (10, 25))]
+    #[case("6", (15, 25))]
+    #[case("7", (20, 30))]
+    #[case("9", (15, 20))]
+    fn test_part_two(#[case] target: &str, #[case] expected: (i32, i32)) {
+        let input = advent_of_code::template::read_file("examples", DAY);
+        let anchors = [("1", 10, 25), ("2", 20, 20), ("3", 10, 30)];
+        assert_eq!(locate(&input, target, anchors), expected);
     }
 }

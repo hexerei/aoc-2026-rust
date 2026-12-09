@@ -41,11 +41,26 @@ pub fn part_two(input: &str) -> Option<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rstest::rstest;
 
-    #[test]
-    fn test_part_one() {
-        let result = part_one(&advent_of_code::template::read_file("examples", DAY));
-        assert_eq!(result, Some(16));
+    #[rstest]
+    #[case("rgbrgbrgbr", Some(3))]
+    #[case("?rv", Some(2))]
+    #[case("o??v???y", Some(5))]
+    #[case("??bg?v??", Some(4))]
+    #[case("??b?????", Some(1))]
+    #[case("???", Some(1))]
+    #[case(
+        "rgbrgbrgbr
+?rv
+o??v???y
+??bg?v??
+??b?????
+???",
+        Some(16)
+    )]
+    fn test_part_one(#[case] input: &str, #[case] expected: Option<u64>) {
+        assert_eq!(part_one(input), expected);
     }
 
     #[test]

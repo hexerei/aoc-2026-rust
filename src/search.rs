@@ -81,6 +81,45 @@ where
     astar(start, successors, |_| C::default(), success)
 }
 
+/// Dijkstra from `start` to every reachable node. Returns the lowest cost of each,
+/// `start` included at cost zero. Use when many goals share one start.
+pub fn distances<N, C, I>(start: &N, mut successors: impl FnMut(&N) -> I) -> HashMap<N, C>
+where
+    N: Eq + Hash + Clone,
+    C: Copy + Ord + Default + Add<Output = C>,
+    I: IntoIterator<Item = (N, C)>,
+{
+    let mut nodes = vec![start.clone()];
+    let mut index = HashMap::from([(start.clone(), 0usize)]);
+    let mut best = vec![C::default()];
+    let mut heap = BinaryHeap::from([(Reverse(C::default()), 0usize)]);
+
+    while let Some((Reverse(cost), i)) = heap.pop() {
+        if cost > best[i] {
+            continue;
+        }
+        for (next, step) in successors(&nodes[i]) {
+            let new_cost = cost + step;
+            let j = match index.get(&next) {
+                Some(&j) if best[j] <= new_cost => continue,
+                Some(&j) => {
+                    best[j] = new_cost;
+                    j
+                }
+                None => {
+                    let j = nodes.len();
+                    index.insert(next.clone(), j);
+                    nodes.push(next);
+                    best.push(new_cost);
+                    j
+                }
+            };
+            heap.push((Reverse(new_cost), j));
+        }
+    }
+    nodes.into_iter().zip(best).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -102,6 +141,12 @@ mod tests {
     #[test]
     fn unreachable_goal_is_none() {
         assert_eq!(dijkstra(&0, edges, |&n| n == 9), None);
+    }
+
+    #[test]
+    fn distances_to_all_reachable() {
+        let d = distances(&0, edges);
+        assert_eq!(d, HashMap::from([(0, 0), (1, 1), (2, 1), (3, 2)]));
     }
 
     #[test]
